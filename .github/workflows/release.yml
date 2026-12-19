@@ -93,7 +93,10 @@ jobs:
       - name: Gradle 單元測試與打包（testDebugUnitTest＋assembleRelease，以 repo 內 release.keystore 簽章）
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleRelease --no-daemon --stacktrace
+          # Maven Central 偶爾對雲端機器回 HTTP 429，讓 Gradle 下載失敗時退避重試
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon --stacktrace \
+            -Dorg.gradle.internal.repository.max.retries=8 \
+            -Dorg.gradle.internal.repository.initial.backoff=2000
       - name: 重新命名 APK
         shell: bash
         run: |

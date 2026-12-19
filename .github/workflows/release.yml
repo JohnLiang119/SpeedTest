@@ -1,0 +1,177 @@
+# 網速測試 雲端編譯與發布（比照 AVD 的 release.yml）
+#
+# 合併（推送）到 main → 版號檢查：app/build.gradle.kts 的 versionName 還沒有標籤 v<版號> 才繼續
+#   → 單元測試＋編譯 release APK → 驗證簽章憑證 → 建立標籤 v<版號> 與正式 Release。
+#   版號沒變（只改文件、或該版已發布）時其餘工作全部略過。
+#   發版的做法：在開發分支執行 scripts/bump-version.sh <新版號>、開 PR（標題即更新說明），合併到 main。
+# 手動觸發（Actions 頁面的 Run workflow）只編譯，APK 存成 Actions 產物 7 天，不建立標籤也不發布。
+name: 雲端編譯發布
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: 版號檢查
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      build: ${{ steps.v.outputs.build }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        name: 解析版號並判斷是否發布
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="$(scripts/bump-version.sh --print)"
+          TAG="v$VERSION"
+          scripts/bump-version.sh --check "$VERSION"
+
+          # 查詢遠端是否已有這個版號的標籤（git/ref 為完全比對；只有 404 代表沒有，其他錯誤一律中止）
+          if err="$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>&1)"; then
+            RELEASED=true
+          elif grep -q 'HTTP 404' <<<"$err"; then
+            RELEASED=false
+          else
+            echo "::error::無法查詢標籤 $TAG：$err"
+            exit 1
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ "$RELEASED" == "true" ]]; then
+              BUILD=false; PUBLISH=false
+              echo "::notice::$TAG 已發布過（版號沒有變更），略過編譯與發布。"
+            else
+              BUILD=true; PUBLISH=true
+              echo "::notice::$TAG 尚未發布，編譯後將建立標籤與正式 Release。"
+            fi
+          else
+            BUILD=true; PUBLISH=false
+            if [[ "$RELEASED" == "true" ]]; then
+              echo "::notice::手動觸發，只編譯。$TAG 已發布過，合併到 main 後不會再發布（需先進版）。"
+            else
+              echo "::notice::手動觸發，只編譯。$TAG 尚未發布，合併到 main 後將自動發布。"
+            fi
+          fi
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "build=$BUILD"
+            echo "publish=$PUBLISH"
+          } >> "$GITHUB_OUTPUT"
+
+  android:
+    name: 編譯 Android APK
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: 單元測試與編譯 release APK（以 repo 內 app/release.keystore 簽章）
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon --stacktrace
+      - name: 上傳單元測試報告（失敗時方便查看）
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: app/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: 重新命名 APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -f "$apk" || { echo "::error::找不到編譯出的 APK"; exit 1; }
+          cp "$apk" "dist/SpeedTest_${VERSION}.apk"
+          ls -l dist
+      - name: 確認簽章憑證與歷來發布版相同（否則使用者無法覆蓋安裝）
+        shell: bash
+        env:
+          # app/release.keystore（別名 speedtest）的憑證 SHA-256
+          EXPECTED_CERT_SHA256: 2435ad99f60a2d41c376be6a9584ec7ea835b71a2f47fb19a61b83ce5fda4db5
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          for apk in dist/*.apk; do
+            out="$("${bt}apksigner" verify --print-certs "$apk")"
+            echo "$out"
+            actual="$(grep -m1 'certificate SHA-256 digest' <<<"$out" | awk '{print $NF}')"
+            if [[ "$actual" != "$EXPECTED_CERT_SHA256" ]]; then
+              echo "::error::$apk 的簽章憑證 $actual 與發布版 $EXPECTED_CERT_SHA256 不同，已安裝的使用者將無法覆蓋更新"
+              exit 1
+            fi
+            # 版號與 minSdk 再確認一次（小米電視 Android 9 需要 minSdk ≤ 28）
+            badging="$("${bt}aapt2" dump badging "$apk")"
+            grep -E "^package:|minSdkVersion|native-code" <<<"$badging" || true
+            grep -q "versionName='$VERSION'" <<<"$badging" || { echo "::error::APK 的 versionName 不是 $VERSION"; exit 1; }
+            if grep -q "native-code" <<<"$badging"; then echo "::error::APK 不應包含原生程式庫（.so）"; exit 1; fi
+          done
+          echo "簽章憑證與版號皆正確。"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: dist/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: 發布 GitHub Release
+    if: needs.version.outputs.publish == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: dist
+      - name: 取得更新說明（合併的 PR 標題，否則用 commit 標題）
+        shell: bash
+        run: |
+          notes="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].title // empty' 2>/dev/null || true)"
+          if [[ -z "$notes" ]]; then
+            notes="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.commit.message' | head -n 1)"
+          fi
+          notes="$(printf '%s' "$notes" | sed -e 's/[[:space:]]*$//')"
+          printf '%s\n' "$notes" > notes.txt
+          echo "更新說明：$notes"
+      - name: 建立標籤與 Release（已存在則覆蓋附件）
+        shell: bash
+        run: |
+          ls -l dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，覆蓋附件"
+            gh release upload "$TAG" dist/* --clobber
+          else
+            # --target 讓 gh 在合併後的 commit 上建立標籤；以 GITHUB_TOKEN 建立的標籤不會再觸發工作流程
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "v$VERSION 官方發布" --notes-file notes.txt --latest
+          fi

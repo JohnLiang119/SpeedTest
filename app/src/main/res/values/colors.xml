@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0F1720</color>
+    <color name="card">#1A2330</color>
+    <color name="text">#FFFFFF</color>
+    <color name="text_dim">#93A1B3</color>
+    <color name="accent">#3DDC97</color>
+    <color name="accent_dark">#1F8F5E</color>
+    <color name="upload">#A78BFA</color>
+    <color name="error">#FF6B6B</color>
+    <color name="focus">#FFD54F</color>
+</resources>

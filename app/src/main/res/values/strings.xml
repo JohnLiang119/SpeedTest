@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">網速測試</string>
+    <string name="start">開始測試</string>
+    <string name="stop">停止</string>
+    <string name="history">歷史紀錄</string>
+    <string name="check_update">檢查更新</string>
+    <string name="settings">設定</string>
+    <string name="version_fmt">版本 v%1$s</string>
+    <string name="ok">確定</string>
+    <string name="cancel">取消</string>
+    <string name="close">關閉</string>
+    <string name="later">稍後</string>
+
+    <string name="label_latency">延遲</string>
+    <string name="label_jitter">抖動</string>
+    <string name="label_loaded">負載下延遲</string>
+    <string name="label_download">下載</string>
+    <string name="label_upload">上傳</string>
+    <string name="label_usage">本次用量</string>
+
+    <string name="info_network">網路</string>
+    <string name="info_ip">公網 IP</string>
+    <string name="info_isp">ISP</string>
+    <string name="info_colo">機房</string>
+
+    <string name="status_idle">按「開始測試」量測延遲、下載與上傳速度</string>
+    <string name="status_running">測試中…可隨時按「停止」</string>
+    <string name="status_done">測試完成</string>
+    <string name="status_stopped">已停止測試</string>
+    <string name="status_no_network">沒有網路連線，請先連上 Wi‑Fi、乙太網路或行動數據</string>
+    <string name="status_latency_failures">（延遲量測失敗 %1$d 次）</string>
+    <string name="phase_idle">準備就緒</string>
+    <string name="phase_stopped">已停止</string>
+    <string name="phase_error">錯誤</string>
+
+    <string name="metered_title">正在使用計量網路</string>
+    <string name="metered_msg">目前的網路會計算流量（例如行動數據或手機熱點）。\n\n本次測試（下載與上傳各 %1$d 秒）預估使用約 %2$s 流量；網速越快用量越多。\n\n確定要開始嗎？</string>
+    <string name="metered_dont_ask">不再提醒</string>
+    <string name="metered_start">開始</string>
+
+    <string name="settings_title">測試時間</string>
+    <string name="settings_standard">標準（10 秒）</string>
+    <string name="settings_quick">快速（5 秒）</string>
+    <string name="settings_reset_metered">恢復計量網路提醒</string>
+    <string name="settings_reset_done">已恢復計量網路提醒</string>
+
+    <string name="history_title">歷史紀錄</string>
+    <string name="history_clear">清除</string>
+    <string name="history_empty">尚無測試紀錄</string>
+    <string name="history_clear_confirm">確定要清除全部歷史紀錄嗎？</string>
+
+    <string name="update_title">檢查更新</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_latest">已是最新版 v%1$s</string>
+    <string name="update_check_failed">無法檢查更新</string>
+    <string name="update_available">發現新版 v%1$s</string>
+    <string name="update_current">目前版本 v%1$s</string>
+    <string name="update_now">更新</string>
+    <string name="update_downloading">正在下載 v%1$s</string>
+    <string name="update_ready">v%1$s 已下載完成</string>
+    <string name="update_ready_msg">按「安裝」開啟系統安裝畫面。若安裝畫面沒有出現（例如被壓在其他畫面後面），可按「重新開啟安裝」。</string>
+    <string name="install">安裝</string>
+    <string name="reinstall">重新開啟安裝</string>
+    <string name="update_permission_title">需要允許安裝應用程式</string>
+    <string name="update_permission_msg">請在接下來的設定畫面中允許「網速測試」安裝未知應用程式，回到本 App 後會自動繼續安裝。</string>
+    <string name="go_settings">前往設定</string>
+    <string name="update_no_settings">找不到允許安裝未知應用程式的設定畫面。</string>
+    <string name="update_file_missing">找不到已下載的安裝檔，請重新檢查更新。</string>
+    <string name="update_install_failed">無法開啟安裝畫面：%1$s</string>
+    <string name="update_failed">更新失敗</string>
+    <string name="open_browser">用瀏覽器下載</string>
+    <string name="no_browser">找不到瀏覽器</string>
+    <string name="no_browser_msg">這台裝置沒有可用的瀏覽器。請在其他裝置開啟下列網址下載最新版：\n\n%1$s</string>
+</resources>

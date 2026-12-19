@@ -4,11 +4,13 @@
 #   → 單元測試＋編譯 APK → 驗證簽章憑證 → 建立標籤 v<版號> 與正式 Release。
 #   版號沒變（只改文件、或該版已發布）時其餘工作全部略過。
 #   發版的做法：在開發分支執行 scripts/bump-version.sh <新版號>、開 PR（標題即更新說明），合併到 main。
-# 手動觸發（Actions 頁面的 Run workflow）只編譯，APK 存成 Actions 產物 7 天，不建立標籤也不發布。
+# 手動觸發（Actions 頁面的 Run workflow）與 PR 只編譯，APK 存成 Actions 產物 7 天，不建立標籤也不發布。
 name: 雲端編譯發布
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -62,9 +64,9 @@ jobs:
           else
             BUILD=true; PUBLISH=false
             if [[ "$RELEASED" == "true" ]]; then
-              echo "::notice::手動觸發，只編譯。$TAG 已發布過，合併到 main 後不會再發布（需先進版）。"
+              echo "::notice::手動觸發／PR，只編譯。$TAG 已發布過，合併到 main 後不會再發布（需先進版）。"
             else
-              echo "::notice::手動觸發，只編譯。$TAG 尚未發布，合併到 main 後將自動發布。"
+              echo "::notice::手動觸發／PR，只編譯。$TAG 尚未發布，合併到 main 後將自動發布。"
             fi
           fi
           {

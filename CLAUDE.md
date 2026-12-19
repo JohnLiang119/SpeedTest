@@ -24,8 +24,8 @@
 ## 雲端工作階段的發布規則（比照 AVD，持續有效）
 
 在 Claude 雲端工作階段修改本 App 後，**不必詢問**，依序：
-1. 驗證：本機可編譯時執行 `./gradlew testDebugUnitTest assembleRelease`；並以開發分支手動觸發
-   `release.yml`（`workflow_dispatch`，只編譯）確認單元測試與 APK 編譯皆成功。
+1. 驗證：本機可編譯時執行 `./gradlew testDebugUnitTest assembleRelease`；並確認雲端 `release.yml` 只編譯的執行成功
+   （開 PR 會自動觸發；或以開發分支手動觸發 `workflow_dispatch`），單元測試與 APK 編譯皆通過。
 2. App 有變更時進版：`scripts/bump-version.sh <版號 patch+1>`，提交訊息 `chore: 版本進版至 v<版號>`。
    只改文件或規格時**不進版**。
 3. 推送開發分支，開 PR（標題即 Release 更新說明），以 GitHub API 直接合併到 main。

@@ -130,9 +130,18 @@
                 android:id="@+id/btnUpdate"
                 style="@style/FocusButton"
                 android:layout_width="0dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:nextFocusUp="@+id/btnStart"
                 android:text="檢查更新" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnCharge"
+                style="@style/FocusButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:nextFocusUp="@+id/btnStart"
+                android:text="充電測試" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -15,8 +15,6 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.johnliang119.speedtest.history.HistoryEntry
 import com.johnliang119.speedtest.history.HistoryStore
@@ -86,7 +84,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         history = HistoryStore(this)
         updater = UpdateManager(this)
         setContentView(R.layout.activity_main)
-        applySystemBarInsets()
+        applySystemBarInsets(this)
         bindViews()
         render()
         btnStart.requestFocus()
@@ -114,22 +112,6 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         super.onDestroy()
     }
 
-    /**
-     * targetSdk 35 起系統強制「邊到邊」顯示：內容會畫到狀態列與導覽列底下。
-     * 在 android.R.id.content 上加狀態列／導覽列／瀏海的內距，橫直切換重新 setContentView 也仍有效。
-     */
-    private fun applySystemBarInsets() {
-        val content = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
-            )
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        ViewCompat.requestApplyInsets(content)
-    }
-
     private fun bindViews() {
         gauge = findViewById(R.id.gauge)
         netText = findViewById(R.id.netText)
@@ -141,6 +123,9 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         findViewById<Button>(R.id.btnHistory).setOnClickListener { showHistory() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.btnUpdate).setOnClickListener { updater.check(manual = true) }
+        findViewById<Button>(R.id.btnCharge).setOnClickListener {
+            startActivity(android.content.Intent(this, com.johnliang119.speedtest.charge.ChargeActivity::class.java))
+        }
         buildCards(findViewById(R.id.resultGrid))
     }
 

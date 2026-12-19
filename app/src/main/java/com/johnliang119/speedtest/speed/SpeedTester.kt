@@ -51,6 +51,9 @@ data class TestResult(
 /** 測速失敗，message 為可直接顯示的中文訊息。 */
 class SpeedTestException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** 伺服器回 HTTP 429（限制請求次數或流量）。 */
+class RateLimitedException(message: String) : IOException(message)
+
 /** 使用者按下「停止」。 */
 class CancelledException : Exception("已停止")
 
@@ -82,6 +85,8 @@ class SpeedTester(
         const val BASE = "https://speed.cloudflare.com"
         const val USER_AGENT = "SpeedTest-App"
         const val DOWN_CHUNK = 25_000_000L
+        /** 遇到 429 時分塊減半的下限。 */
+        const val MIN_DOWN_CHUNK = 1_000_000L
         const val UP_CHUNK = 8_000_000
         const val LATENCY_SAMPLES = 20
         private const val SAMPLE_INTERVAL_MS = 200L
@@ -93,6 +98,7 @@ class SpeedTester(
         /** 把各種例外轉成中文訊息。 */
         fun describe(e: Throwable): String = when (e) {
             is SpeedTestException -> e.message ?: "測速失敗"
+            is RateLimitedException -> e.message ?: "伺服器暫時限制測速（HTTP 429）"
             is UnknownHostException -> "無法解析測速伺服器位址，請確認已連上網路。"
             is SocketTimeoutException -> "連線逾時，網路可能不穩或被阻擋。"
             is SSLException -> "安全連線失敗（可能被網路攔截，或裝置時間不正確）。"
@@ -106,6 +112,8 @@ class SpeedTester(
     private val openConnections: MutableSet<HttpURLConnection> =
         Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
     private val usedBytes = AtomicLong(0)
+    /** 目前的下載分塊大小；遇到 429 會減半。 */
+    private val downChunk = AtomicLong(DOWN_CHUNK)
 
     /** 隨時可呼叫；正在進行的連線會被中斷，[run] 會拋出 [CancelledException]。 */
     fun cancel() {
@@ -148,7 +156,10 @@ class SpeedTester(
         if (code in 200..299) return
         val msg = when (code) {
             403 -> "測速伺服器拒絕要求（HTTP 403），可能被防火牆或網路管理阻擋。"
-            429 -> "測速太頻繁，伺服器暫時拒絕（HTTP 429），請稍後再試。"
+            429 -> throw RateLimitedException(
+                "Cloudflare 暫時限制這個網路的測速流量（HTTP 429），通常是短時間內測了好幾次。" +
+                    "請等幾分鐘再試，或在「設定」改用快速模式以減少用量。",
+            )
             else -> "測速伺服器回應錯誤（HTTP $code）。"
         }
         throw SpeedTestException(msg)
@@ -157,6 +168,7 @@ class SpeedTester(
     fun run(): TestResult {
         cancelled = false
         usedBytes.set(0)
+        downChunk.set(DOWN_CHUNK)
         try {
             listener.onPhase(Phase.META)
             val meta = fetchMeta()
@@ -311,8 +323,15 @@ class SpeedTester(
                     } catch (e: Exception) {
                         if (stopFlag()) break
                         lastError.set(e)
-                        // 某條連線失敗時稍等再重連，不中斷整個測試
-                        try { Thread.sleep(300) } catch (_: InterruptedException) { break }
+                        // 某條連線失敗時稍等再重連，不中斷整個測試；
+                        // 被限流（429）時把下載分塊減半並等久一點，避免越打越被擋
+                        val wait = if (e is RateLimitedException) {
+                            downChunk.updateAndGet { maxOf(MIN_DOWN_CHUNK, it / 2) }
+                            1_000L + Random.nextLong(1_000)
+                        } else {
+                            300L
+                        }
+                        try { Thread.sleep(wait) } catch (_: InterruptedException) { break }
                     }
                 }
             }, "speed-${phase.name.lowercase()}-$idx").apply { isDaemon = true; start() }
@@ -363,7 +382,7 @@ class SpeedTester(
     }
 
     private fun downloadOnce(bytes: AtomicLong, stop: () -> Boolean) {
-        val conn = open("/__down?bytes=$DOWN_CHUNK")
+        val conn = open("/__down?bytes=${downChunk.get()}")
         try {
             checkStatus(conn.responseCode)
             val input = conn.inputStream

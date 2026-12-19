@@ -14,5 +14,5 @@
 - [x] 本機編譯 APK 並以真實網路跑一次測速引擎
 - [x] release.yml 與 scripts/bump-version.sh
 - [x] CLAUDE.md、README.md
-- [ ] 推送開發分支、手動觸發 workflow 編譯成功
+- [x] 推送開發分支、雲端 workflow（PR 觸發）單元測試與編譯成功、簽章驗證通過
 - [ ] 開 PR、合併到 main、確認 v1.0.0 Release 含 SpeedTest_1.0.0.apk

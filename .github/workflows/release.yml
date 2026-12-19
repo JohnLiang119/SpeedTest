@@ -134,6 +134,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # 查詢合併此 commit 的 PR 標題（更新說明）需要
+      pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -147,7 +149,10 @@ jobs:
       - name: 取得更新說明（合併的 PR 標題，否則用 commit 標題）
         shell: bash
         run: |
-          notes="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].title // empty' 2>/dev/null || true)"
+          # gh api 失敗時（例如權限不足）會把錯誤 JSON 印到 stdout，故只在成功時採用
+          if ! notes="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].title // empty' 2>/dev/null)"; then
+            notes=""
+          fi
           if [[ -z "$notes" ]]; then
             notes="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '.commit.message' | head -n 1)"
           fi

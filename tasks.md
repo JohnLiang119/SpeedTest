@@ -1,0 +1,18 @@
+# 任務清單：網速測試 App 初版（v1.0.0）
+
+- [x] 實測 Cloudflare 端點（__down 上限、__up 大小、meta 需 Referer、Server-Timing 格式）
+- [x] 建立 Gradle 專案（AGP 8.13.0、Kotlin 2.2.20、wrapper 8.14.3）與 release.keystore
+- [x] 純計算模組 SpeedMath（中位數、抖動、Mbps、排除暖身期、Server-Timing 解析）
+- [x] 測速引擎 SpeedTester（延遲／下載／上傳／負載延遲、停止、中文錯誤訊息）
+- [x] 網路類型與計量判斷 NetInfo
+- [x] 歷史紀錄 HistoryStore（最近 50 筆）
+- [x] 自繪儀表 GaugeView
+- [x] 主畫面（直向／橫向版面、遙控器焦點外框、設定、歷史、計量提醒）
+- [x] App 內更新 UpdateManager（比照 AVD UpdateService）
+- [x] Manifest：LAUNCHER＋LEANBACK_LAUNCHER、banner、uses-feature 非必要、FileProvider
+- [x] JVM 單元測試（SemVer、附件挑選、中位數／抖動、Mbps 與暖身期）
+- [x] 本機編譯 APK 並以真實網路跑一次測速引擎
+- [x] release.yml 與 scripts/bump-version.sh
+- [x] CLAUDE.md、README.md
+- [x] 推送開發分支、雲端 workflow（PR 觸發）單元測試與編譯成功、簽章驗證通過
+- [ ] 開 PR、合併到 main、確認 v1.0.0 Release 含 SpeedTest_1.0.0.apk

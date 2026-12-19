@@ -22,8 +22,9 @@ class GaugeView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    /** 刻度點（Mbps），等距分布在弧上，中間以線性內插。 */
-    private val ticks = doubleArrayOf(0.0, 1.0, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
+    /** 刻度點，等距分布在弧上，中間以線性內插。預設為網速（Mbps），充電測試改為瓦數。 */
+    var ticks = doubleArrayOf(0.0, 1.0, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
+        set(v) { field = v; invalidate() }
     private val startAngle = 150f
     private val sweepAngle = 240f
 

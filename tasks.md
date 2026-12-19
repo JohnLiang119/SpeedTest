@@ -15,4 +15,5 @@
 - [x] release.yml 與 scripts/bump-version.sh
 - [x] CLAUDE.md、README.md
 - [x] 推送開發分支、雲端 workflow（PR 觸發）單元測試與編譯成功、簽章驗證通過
-- [ ] 開 PR、合併到 main、確認 v1.0.0 Release 含 SpeedTest_1.0.0.apk
+- [x] 開 PR、合併到 main、確認 v1.0.0 Release 含 SpeedTest_1.0.0.apk
+- [x] 修正 Release 更新說明：release 工作需 pull-requests: read，且 gh api 失敗時不可採用其輸出

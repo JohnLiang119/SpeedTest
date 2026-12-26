@@ -13,8 +13,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // 版號只放這裡；請用 scripts/bump-version.sh 修改（會同時把 versionCode +1）
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     // 比照 AVD：keystore 與密碼放在倉庫內，debug 與 release 都用同一把簽，

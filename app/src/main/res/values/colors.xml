@@ -8,4 +8,6 @@
     <color name="btn">#263445</color>
     <color name="btn_focus">#00838F</color>
     <color name="focus_ring">#FFD54F</color>
+    <color name="signal_good">#66BB6A</color>
+    <color name="signal_weak">#FF7043</color>
 </resources>

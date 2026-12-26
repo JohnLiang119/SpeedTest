@@ -3,6 +3,8 @@ package com.johnliang119.speedtest
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -18,6 +20,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.johnliang119.speedtest.history.HistoryEntry
 import com.johnliang119.speedtest.history.HistoryStore
+import com.johnliang119.speedtest.signal.SignalLevel
+import com.johnliang119.speedtest.signal.SignalMath
+import com.johnliang119.speedtest.signal.SignalReader
 import com.johnliang119.speedtest.speed.CancelledException
 import com.johnliang119.speedtest.speed.NetInfo
 import com.johnliang119.speedtest.speed.Phase
@@ -39,6 +44,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
     // 畫面元件（橫直切換時重新綁定）
     private lateinit var gauge: GaugeView
     private lateinit var netText: TextView
+    private lateinit var signalText: TextView
     private lateinit var infoText: TextView
     private lateinit var statusText: TextView
     private lateinit var btnStart: Button
@@ -58,7 +64,17 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
     private var gaugeColor = COLOR_DOWN
     private var status = ""
 
+    // 訊號強度：畫面可見時每秒更新
+    private val handler = Handler(Looper.getMainLooper())
+    private val signalTicker = object : Runnable {
+        override fun run() {
+            refreshNetwork()
+            handler.postDelayed(this, SIGNAL_INTERVAL_MS)
+        }
+    }
+
     companion object {
+        private const val SIGNAL_INTERVAL_MS = 1000L
         private const val CARD_LATENCY = "延遲"
         private const val CARD_JITTER = "抖動"
         private const val CARD_DOWN = "下載"
@@ -107,6 +123,16 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         refreshNetwork()
     }
 
+    override fun onStart() {
+        super.onStart()
+        handler.post(signalTicker)
+    }
+
+    override fun onStop() {
+        handler.removeCallbacks(signalTicker)
+        super.onStop()
+    }
+
     override fun onDestroy() {
         tester?.cancel()
         super.onDestroy()
@@ -115,6 +141,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
     private fun bindViews() {
         gauge = findViewById(R.id.gauge)
         netText = findViewById(R.id.netText)
+        signalText = findViewById(R.id.signalText)
         infoText = findViewById(R.id.infoText)
         statusText = findViewById(R.id.statusText)
         btnStart = findViewById(R.id.btnStart)
@@ -175,6 +202,30 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         if (!::netText.isInitialized) return
         val metered = if (NetInfo.isMetered(this)) "（計量）" else ""
         netText.text = "網路：${NetInfo.typeLabel(this)}$metered　測試時間：${if (settings.quickMode) "快速 5 秒" else "標準 10 秒"}"
+        refreshSignal()
+    }
+
+    private fun refreshSignal() {
+        val s = SignalReader.read(this)
+        val dbm = s.dbm
+        if (dbm == null) {
+            signalText.text = "訊號強度：—"
+            signalText.setTextColor(getColor(R.color.text_secondary))
+            return
+        }
+        val level = SignalMath.level(s.kind, dbm)
+        val extra = listOfNotNull(s.detail, s.linkMbps?.let { "連線速率 $it Mbps" })
+        signalText.text = "訊號強度：$dbm dBm（${level.label}）" +
+            extra.joinToString("") { "　$it" }
+        signalText.setTextColor(
+            getColor(
+                when (level) {
+                    SignalLevel.EXCELLENT, SignalLevel.GOOD -> R.color.signal_good
+                    SignalLevel.FAIR -> R.color.focus_ring
+                    SignalLevel.WEAK -> R.color.signal_weak
+                },
+            ),
+        )
     }
 
     private fun renderInfo() {
@@ -256,10 +307,12 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         render()
         val network = NetInfo.typeLabel(this)
+        // 歷史紀錄存開始測速當下的訊號強度
+        val signalDbm = SignalReader.read(this).dbm
         Thread {
             try {
                 val r = t.run()
-                runOnUiThread { onFinished(r, network) }
+                runOnUiThread { onFinished(r, network, signalDbm) }
             } catch (_: CancelledException) {
                 runOnUiThread { onEnded("已停止測試") }
             } catch (e: Exception) {
@@ -271,7 +324,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         }.apply { isDaemon = true; name = "speed-test" }.start()
     }
 
-    private fun onFinished(r: TestResult, network: String) {
+    private fun onFinished(r: TestResult, network: String, signalDbm: Int?) {
         values[CARD_LATENCY] = fmtMs(r.latencyMs)
         values[CARD_JITTER] = fmtMs(r.jitterMs)
         values[CARD_DOWN] = fmtMbps(r.downMbps)
@@ -289,6 +342,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
                 upMbps = r.upMbps,
                 loadedLatencyMs = r.loadedLatencyMs,
                 colo = r.meta.colo,
+                signalDbm = signalDbm,
             ),
         )
         gaugeColor = COLOR_DOWN
@@ -375,7 +429,7 @@ class MainActivity : AppCompatActivity(), SpeedTester.Listener {
         }
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.TAIWAN)
         val lines = entries.map { e ->
-            "${fmt.format(Date(e.time))}　${e.network}　${e.colo.ifEmpty { "—" }}\n" +
+            "${fmt.format(Date(e.time))}　${e.network}　${e.colo.ifEmpty { "—" }}　訊號 ${e.signalDbm?.let { "$it dBm" } ?: "—"}\n" +
                 "下載 ${fmtMbps(e.downMbps)}／上傳 ${fmtMbps(e.upMbps)} Mbps\n" +
                 "延遲 ${fmtMs(e.latencyMs)} ms　抖動 ${fmtMs(e.jitterMs)} ms　負載延遲 ${fmtMs(e.loadedLatencyMs)} ms"
         }

@@ -35,3 +35,12 @@
 - [x] ChargeMath 單元測試
 - [x] 雲端編譯：Gradle 下載遇 Maven Central 429 時退避重試
 - [x] 進版至 v1.0.3
+
+# v1.0.4：網路訊號強度
+- [x] SignalMath（無效值過濾、分級、頻段、/proc/net/wireless 解析）與單元測試
+- [x] SignalReader（Wi‑Fi／行動網路／VPN，不新增權限）
+- [x] 直向／橫向版面加訊號強度列，畫面可見時每秒更新
+- [x] 歷史紀錄加訊號強度欄位（舊紀錄相容）
+- [x] README 更新
+- [x] 本機單元測試與編譯、lint 無錯誤
+- [x] 進版至 v1.0.4

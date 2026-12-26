@@ -14,6 +14,8 @@ data class HistoryEntry(
     val upMbps: Double,
     val loadedLatencyMs: Double?,
     val colo: String,
+    /** 開始測速時的訊號強度；舊紀錄或取不到時為 null。 */
+    val signalDbm: Int? = null,
 )
 
 /** 本機保存最近 50 筆測速結果（SharedPreferences 內的 JSON 陣列）。 */
@@ -40,6 +42,7 @@ class HistoryStore(context: Context) {
                     upMbps = o.optDouble("up", 0.0),
                     loadedLatencyMs = o.optNullableDouble("loaded"),
                     colo = o.optString("colo"),
+                    signalDbm = if (o.has("sig")) o.optInt("sig") else null,
                 )
             }
         } catch (_: Exception) {
@@ -61,6 +64,7 @@ class HistoryStore(context: Context) {
                 put("up", x.upMbps)
                 x.loadedLatencyMs?.let { put("loaded", it) }
                 put("colo", x.colo)
+                x.signalDbm?.let { put("sig", it) }
             })
         }
         prefs.edit().putString(KEY, arr.toString()).apply()

@@ -37,3 +37,19 @@
 `.github/workflows/release.yml`：push 到 main → 版號檢查 → 單元測試＋assembleRelease →
 改名 `SpeedTest_<版號>.apk` → 驗證憑證 SHA-256 → 建立標籤與 Release（標題「v<版號> 官方發布」、說明取 PR 標題）。
 手動觸發只編譯並存 7 天產物。
+
+# 提案：顯示網路訊號強度（v1.0.4）
+
+## 目標
+使用者要求「增加網路的 dB 數，就是強度」：主畫面即時顯示訊號強度（dBm）與等級，每秒更新，並存入歷史紀錄。
+
+## 限制與做法
+不新增任何權限（沿用 ACCESS_NETWORK_STATE）。
+
+| 連線 | Android 10 以上 | Android 9 以下（含小米電視） |
+|---|---|---|
+| Wi‑Fi | `NetworkCapabilities` 的 `WifiInfo`（RSSI、頻段、連線速率） | 嘗試讀 `/proc/net/wireless`（只有 RSSI，視核心而定） |
+| 行動網路 | `TelephonyManager.getSignalStrength()`（免權限） | 顯示「—」 |
+| 乙太網路 | 顯示「—」 | 顯示「—」 |
+
+`WifiManager` 需要 `ACCESS_WIFI_STATE`（一般權限，不跳授權），但不在 CLAUDE.md 允許清單內，故不採用。
